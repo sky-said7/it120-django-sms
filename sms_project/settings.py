@@ -12,6 +12,11 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,10 +25,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-x9!-%c$803ubsujiitu$6u6m0wp8)inkz@r@zb4gu8p47hh%d^'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-fallback-key')
+DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+TEXTBEE_API_KEY = os.getenv('TEXTBEE_API_KEY', '')
+TEXTBEE_DEVICE_ID = os.getenv('TEXTBEE_DEVICE_ID', '')
+TEXTBEE_API_URL = 'https://api.textbee.dev/api/v1/gateway/send-sms'
 
 ALLOWED_HOSTS = []
 
