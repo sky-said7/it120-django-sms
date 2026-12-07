@@ -6,8 +6,11 @@
     <title>IT 120 — Django SMS Gateway</title>
     <style>
         body { font-family: system-ui, sans-serif; background: #f4f6f8; color: #1f2937; margin: 0; padding: 2rem 1rem; }
-        .card { max-width: 540px; margin: 0 auto; background: #ffffff; padding: 2rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-        h1 { margin-top: 0; font-size: 1.4rem; }
+        .stack { max-width: 640px; margin: 0 auto; display: grid; gap: 1.5rem; }
+        .card { background: #ffffff; padding: 1.75rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        h1, h2 { margin-top: 0; }
+        h1 { font-size: 1.4rem; }
+        h2 { font-size: 1.1rem; margin-bottom: 1rem; }
         .subtitle { color: #6b7280; font-size: 0.9rem; margin-bottom: 1.5rem; }
         label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
         input, textarea { width: 100%; box-sizing: border-box; padding: 0.65rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; font-family: inherit; }
@@ -19,48 +22,91 @@
         .alert { padding: 0.9rem; border-radius: 6px; margin-bottom: 1.2rem; font-size: 0.9rem; }
         .alert-success { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; }
         .alert-error { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        th { color: #4b5563; font-weight: 600; }
+        .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+        .badge-ok { background: #d1fae5; color: #065f46; }
+        .badge-err { background: #fee2e2; color: #991b1b; }
+        .empty { color: #6b7280; font-size: 0.9rem; margin: 0; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h1>Django SMS Sender</h1>
-        <p class="subtitle">IT 120 Integrative Programming · Powered by TextBee Gateway</p>
+    <div class="stack">
+        <div class="card">
+            <h1>Django SMS Sender</h1>
+            <p class="subtitle">IT 120 Integrative Programming · Powered by TextBee Gateway</p>
 
-        {% if result %}
-            {% if result.success %}
-                <div class="alert alert-success">
-                    <strong>{{ result.status }}</strong><br>
-                    {{ result.detail }}
-                </div>
-            {% else %}
-                <div class="alert alert-error">
-                    <strong>Submission Failed:</strong> {{ result.error }}
-                </div>
+            {% if result %}
+                {% if result.success %}
+                    <div class="alert alert-success">
+                        <strong>{{ result.status }}</strong><br>
+                        {{ result.detail }}
+                    </div>
+                {% else %}
+                    <div class="alert alert-error">
+                        <strong>Submission Failed:</strong> {{ result.error }}
+                    </div>
+                {% endif %}
             {% endif %}
-        {% endif %}
 
-        <form method="post" novalidate>
-            {% csrf_token %}
+            <form method="post" novalidate>
+                {% csrf_token %}
 
-            <div class="field">
-                <label for="{{ form.recipient.id_for_label }}">{{ form.recipient.label }}</label>
-                {{ form.recipient }}
-                {% for error in form.recipient.errors %}
-                    <div class="field-error">{{ error }}</div>
-                {% endfor %}
-            </div>
+                <div class="field">
+                    <label for="{{ form.recipient.id_for_label }}">{{ form.recipient.label }}</label>
+                    {{ form.recipient }}
+                    {% for error in form.recipient.errors %}
+                        <div class="field-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
 
-            <div class="field">
-                <label for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>
-                {{ form.message }}
-                <div class="meta"><span id="char-count">0</span> / 1000 characters</div>
-                {% for error in form.message.errors %}
-                    <div class="field-error">{{ error }}</div>
-                {% endfor %}
-            </div>
+                <div class="field">
+                    <label for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>
+                    {{ form.message }}
+                    <div class="meta"><span id="char-count">0</span> / 1000 characters</div>
+                    {% for error in form.message.errors %}
+                        <div class="field-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
 
-            <button type="submit">Send SMS</button>
-        </form>
+                <button type="submit">Send SMS</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Recent SMS History (Last 10)</h2>
+            {% if history %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Recipient</th>
+                            <th>Message</th>
+                            <th>Status</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in history %}
+                            <tr>
+                                <td>{{ item.recipient }}</td>
+                                <td>{{ item.message|truncatechars:50 }}</td>
+                                <td>
+                                    {% if item.status == "SUBMITTED" %}
+                                        <span class="badge badge-ok">{{ item.get_status_display }}</span>
+                                    {% else %}
+                                        <span class="badge badge-err">{{ item.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.created_at|date:"M d, H:i" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="empty">No SMS attempts logged yet.</p>
+            {% endif %}
+        </div>
     </div>
 
     <script>
